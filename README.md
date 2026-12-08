@@ -1,7 +1,7 @@
 # Lotnisko Console Application
 
 ## Overview
-The Lotnisko project is a C# console application designed to simulate airport operations. It provides functionalities to manage flights, passengers, and other airport-related activities.
+The Airport Simulation project is a C# console application designed to simulate airport operations. It provides functionalities to manage flights, passengers, and other airport-related activities.
 
 ## Setup Instructions
 1. Ensure you have the .NET 8 SDK installed on your machine.
