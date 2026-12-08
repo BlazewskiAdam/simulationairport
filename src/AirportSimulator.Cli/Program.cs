@@ -11,7 +11,7 @@ namespace Program
             Employee security1 = new SecurityWorker("John");
             Employee checkin1 = new CheckInWorker("Kate");
             
-            Airport airport = new Airport(100, plane1, security1, checkin1); 
+            Airport airport = new Airport(100, plane1, security1, checkin1, new ConsoleSimulationObserver());
 
             while (true)
             {

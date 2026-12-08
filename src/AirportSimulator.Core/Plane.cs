@@ -17,24 +17,6 @@ public class Plane
     public int PassengersTotal { get; set; } = 0;
     public int IncomeTotal { get; set; } = 0;
 
-    public void Board()
-    {
-        Console.WriteLine($"Samolot {PlaneId}: pasażerowie wchodzą na pokład.");
-    }
-    public void Depart()
-    {
-        Console.WriteLine($"Samolot {PlaneId}: wystartował.");
-    }
-    public void Landed()
-    {
-        Console.WriteLine($"Samolot {PlaneId}: wylądował.");
-    }
-
-    public void delayed()
-    {
-        Console.WriteLine("Lot opozniony 30 minut");
-    }
-
     public Plane(bool functionality, Pilot assignedpilot)
     {
         planeid = "PLEU-" + counter;

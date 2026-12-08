@@ -35,8 +35,12 @@ public class Airport
         return randomname;
     }
 
-    public Airport(int InitialTicketPrice, Plane plane, Employee employee, Employee employee1)
+    private readonly ISimulationObserver observer;
+
+    public Airport(int InitialTicketPrice, Plane plane, Employee employee, Employee employee1,
+        ISimulationObserver observer = null)
     {
+        this.observer = observer ?? NullSimulationObserver.Instance;
         ticketPrice = InitialTicketPrice;
         Planes = new List<Plane>();
         Employees = new List<Employee>();
@@ -59,8 +63,7 @@ public class Airport
             int passengers = CalculatePassengers(TicketPrice);
             flight.PassengerCount = passengers;
 
-            plane.Board();
-            System.Threading.Thread.Sleep(500);
+            observer.PlaneBoarding(plane);
 
             if (flight.Status != "Canceled" && flight.Status != "Delayed")
             {
@@ -68,22 +71,16 @@ public class Airport
                 plane.PassengersTotal += passengers;
                 plane.IncomeTotal += passengers * TicketPrice;
 
-                plane.Depart();
-                System.Threading.Thread.Sleep(500);
-                plane.Landed();
-                System.Threading.Thread.Sleep(500);
-
+                observer.PlaneDeparted(plane);
+                observer.PlaneLanded(plane);
 
                 Flights.Add(flight);
-                Console.WriteLine("Status lotu: WYKONANY");
             }
             else if (flight.Status == "Canceled")
             {
                 plane.FlightsCanceled++;
                 string reason = flight.CheckCancelReason();
-                Console.WriteLine($"Samolot {plane.PlaneId}: lot anulowany, powód: {reason}");
-                System.Threading.Thread.Sleep(500);
-                Console.WriteLine("Status lotu: ANULOWANY");
+                observer.FlightCanceled(plane, reason);
             }
             else
             {
@@ -92,17 +89,12 @@ public class Airport
                 plane.PassengersTotal += passengers;
                 plane.IncomeTotal += passengers * TicketPrice;
 
-                plane.delayed();
-                System.Threading.Thread.Sleep(1000);
-                plane.Depart();
-                System.Threading.Thread.Sleep(500);
-                plane.Landed();
-                Console.WriteLine("Status lotu: OPÓŹNIONY");
+                observer.FlightDelayed(plane, flight.DelayMinutes);
+                observer.PlaneDeparted(plane);
+                observer.PlaneLanded(plane);
             }
 
-            Console.WriteLine(new string('=', 40));
-            System.Threading.Thread.Sleep(800);
-            Console.WriteLine();
+            observer.FlightFinished(plane, flight.Status);
         }
     }
     public void RemoveCanceledFlights()
