@@ -19,10 +19,20 @@ The Airport Simulation project is a C# console application designed to simulate 
 ## Usage
 To run the application, use the following command in the terminal:
 ```
-dotnet run --project Lotnisko.csproj
+dotnet run --project src/AirportSimulator.Cli
 ```
 
-The folder contains both a solution and a project file, so `dotnet` needs to be told which one to use.
+## Project structure
+```
+AirportSimulation.sln
+src/
+  AirportSimulator.Core/   simulation engine: airport, flights, planes, staff, finances
+  AirportSimulator.Cli/    console menu and console output of simulation events
+```
+
+The engine does not write to the console and does not wait. It reports what happens
+(boarding, departure, landing, delay, cancellation) through `ISimulationObserver`;
+the console app implements that interface with messages and short pauses.
 
 ## Features
 - Manage flights (arrival and departure)
