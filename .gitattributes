@@ -1,0 +1,14 @@
+# Normalize line endings in the repository, check out natively per OS
+* text=auto
+
+*.cs      text diff=csharp
+*.csproj  text
+*.sln     text eol=crlf
+*.md      text
+*.csv     text
+*.json    text
+
+*.dll     binary
+*.exe     binary
+*.pdb     binary
+*.7z      binary
