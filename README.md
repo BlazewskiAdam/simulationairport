@@ -1,4 +1,4 @@
-# Lotnisko Console Application
+# Airport Console Application
 
 ## Overview
 The Airport Simulation project is a C# console application designed to simulate airport operations. It provides functionalities to manage flights, passengers, and other airport-related activities.
