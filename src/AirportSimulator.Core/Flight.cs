@@ -1,21 +1,21 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Microsoft.VisualBasic;
+
+namespace AirportSimulator.Core;
 
 public class Flight
 {
-    int counter = 1;
-    public int PassengerCount { get; set; }
-    private string FlightNumber { get; }
-    public string flightnumber
-    {
-        get { return FlightNumber; }
-    }
+    private int counter = 1;
+    private readonly Random random = new Random();
+
+    public string FlightNumber { get; }
     public Plane AssignedPlane { get; }
+    public int PassengerCount { get; set; }
     public string Status { get; set; }
     public int DelayMinutes { get; set; }
-    public string CancelReason { get; set; } 
+    public string CancelReason { get; set; }
+    public List<Passenger> Passengers { get; set; } = new List<Passenger>();
 
     public Flight(Plane assignedPlane)
     {
@@ -24,11 +24,11 @@ public class Flight
         AssignedPlane = assignedPlane;
         DelayMinutes = 30;
     }
-    Random rand = new Random();
+
     public void Schedule(List<Plane> planes, List<Employee> employees)
     {
-        int minCheckIn = planes.Count * 2; 
-        int minSecurity = planes.Count;    
+        int minCheckIn = planes.Count * 2;
+        int minSecurity = planes.Count;
 
         int checkInCount = employees.Count(e => e is CheckInWorker);
         int securityCount = employees.Count(e => e is SecurityWorker);
@@ -44,49 +44,39 @@ public class Flight
         if (delayChance < 5) delayChance = 5;
         if (delayChance > 70) delayChance = 70;
 
+        const int cancelChance = 15;
 
-        int cancelChance = 15;
-        int randomize = rand.Next(100);
-
-        if (randomize < cancelChance)
+        if (random.Next(100) < cancelChance)
         {
             Status = "Canceled";
             return;
         }
 
-        if (rand.Next(100) < delayChance)
+        if (random.Next(100) < delayChance)
         {
             Status = "Delayed";
             DelayMinutes = 30;
-            return;
         }
         else
         {
             Status = "Ready";
             DelayMinutes = 0;
-            return;
         }
     }
 
-    public string CheckCancelReason()
+    public string DrawCancelReason()
     {
-        int chance = rand.Next(2); 
-        if (chance == 0)
+        if (random.Next(2) == 0)
         {
             return "Lot anulowany z powodu złej pogody.";
         }
-        else
-        {
-            AssignedPlane.Functionality = false;
-            return "Lot anulowany z powodu awarii samolotu.";
-        }
-    }
 
-    public List<Passenger> Passengers { get; set; } = new List<Passenger>();
+        AssignedPlane.IsOperational = false;
+        return "Lot anulowany z powodu awarii samolotu.";
+    }
 
     public void GeneratePassengers(int count, string name)
     {
-        Random rand = new Random();
         for (int i = 0; i < count; i++)
         {
             string id = "PSNG" + counter;

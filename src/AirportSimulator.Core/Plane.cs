@@ -1,27 +1,24 @@
-using System;
+namespace AirportSimulator.Core;
 
 public class Plane
 {
-    private static int counter = 1; 
-    private readonly string planeid;
-    public string PlaneId
-    {
-        get { return planeid; }
-    }
-    public bool Functionality { get; set; }
+    private static int counter = 1;
+
+    public string PlaneId { get; }
+    public bool IsOperational { get; set; }
     public Pilot AssignedPilot { get; set; }
 
-    public int FlightsTotal { get; set; } = 0;
-    public int FlightsDelayed { get; set; } = 0;
-    public int FlightsCanceled { get; set; } = 0;
-    public int PassengersTotal { get; set; } = 0;
-    public int IncomeTotal { get; set; } = 0;
+    public int FlightsTotal { get; set; }
+    public int FlightsDelayed { get; set; }
+    public int FlightsCanceled { get; set; }
+    public int PassengersTotal { get; set; }
+    public int IncomeTotal { get; set; }
 
-    public Plane(bool functionality, Pilot assignedpilot)
+    public Plane(bool isOperational, Pilot assignedPilot)
     {
-        planeid = "PLEU-" + counter;
+        PlaneId = "PLEU-" + counter;
         counter++;
-        this.Functionality = functionality;
-        this.AssignedPilot = assignedpilot;
+        IsOperational = isOperational;
+        AssignedPilot = assignedPilot;
     }
 }

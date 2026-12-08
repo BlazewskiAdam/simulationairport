@@ -1,3 +1,5 @@
+namespace AirportSimulator.Core;
+
 /// <summary>
 /// Receives notifications about what happens during a simulation epoch.
 /// The engine only reports events; presentation (console output, delays,

@@ -1,16 +1,13 @@
+namespace AirportSimulator.Core;
+
 public class Passenger
 {
     public string Name { get; }
-    private string passengerId { get; }
-    public string PassengerId
-    {
-        get { return passengerId; }
-    }
+    public string PassengerId { get; }
 
     public Passenger(string name, string passengerId)
     {
         Name = name;
-        this.passengerId = passengerId;
+        PassengerId = passengerId;
     }
-
 }

@@ -1,5 +1,8 @@
 using System;
 using System.Threading;
+using AirportSimulator.Core;
+
+namespace AirportSimulator.Cli;
 
 /// <summary>
 /// Prints simulation events to the console with short pauses,
@@ -27,7 +30,7 @@ public class ConsoleSimulationObserver : ISimulationObserver
 
     public void FlightDelayed(Plane plane, int delayMinutes)
     {
-        Console.WriteLine("Lot opozniony 30 minut");
+        Console.WriteLine($"Lot opozniony {delayMinutes} minut");
         Thread.Sleep(1000);
     }
 

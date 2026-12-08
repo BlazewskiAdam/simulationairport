@@ -1,13 +1,22 @@
+namespace AirportSimulator.Core;
+
+public enum EmployeeRole
+{
+    Security,
+    CheckIn,
+}
+
 public abstract class Employee
 {
-    int counter = 1;
-    public string name { get; protected set; }
-    public decimal salary { get; protected set; }
-    private string Id { get; set; }
+    private int counter = 1;
 
-    public Employee()
+    public string Name { get; protected set; }
+    public decimal Salary { get; protected set; }
+    public string EmployeeId { get; }
+
+    protected Employee()
     {
-        Id = "AW" + counter;
+        EmployeeId = "AW" + counter;
         counter++;
     }
 }
@@ -15,31 +24,32 @@ public abstract class Employee
 public class SecurityWorker : Employee
 {
     private const decimal DefaultSalary = 3000;
-    public SecurityWorker(string name) : base()
+
+    public SecurityWorker(string name)
     {
-        this.name = name;
-        salary = DefaultSalary;
+        Name = name;
+        Salary = DefaultSalary;
     }
 }
 
 public class CheckInWorker : Employee
 {
     private const decimal DefaultSalary = 3000;
-    public CheckInWorker(string name) :base()
+
+    public CheckInWorker(string name)
     {
-        this.name = name;
-        salary = DefaultSalary;
+        Name = name;
+        Salary = DefaultSalary;
     }
 }
 
 public class Pilot : Employee
 {
     private const decimal DefaultSalary = 4500;
-    public Pilot(string name) : base()
-    {
-        this.name = name;
-        salary = DefaultSalary;
-    }
 
-    public Pilot AssignedPilot { get; set; }
+    public Pilot(string name)
+    {
+        Name = name;
+        Salary = DefaultSalary;
+    }
 }

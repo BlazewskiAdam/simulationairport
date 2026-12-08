@@ -1,62 +1,84 @@
 using System;
 using System.Collections.Generic;
-using System.Data.Common;
-using System.Diagnostics.Contracts;
 using System.IO;
 using System.Linq;
 
+namespace AirportSimulator.Core;
+
 public class Airport
 {
-    private int budget;
-    public int Budget
-    {
-        get { return budget; }
-    }
-    public int totalprofit { get; set; }
-    public List<Plane> Planes { get; set; } 
-    public List<Employee> Employees { get; set; } 
-    private static  int FuelCostPerFlight { get; set; }
-    private static  int RepairCost { get; set; }
-    private static int DelayCost { get; set; }
-    private int ticketPrice;
-    public int TicketPrice
-    {
-        get { return ticketPrice; }
-        set { ticketPrice = value; }
-    }
+    public const int MaxPlanes = 5;
+    public const int DefaultEpochCount = 15;
 
-    public List<Flight> Flights { get; set; } = new List<Flight>();
-    public List<string> names = new List<string> { "John", "Anna", "Walter", "Katarzyna", "Jaroslaw", "Jan", "Krol", "Wiktoria", "Henry" };
+    private const int InitialBudget = 100000;
+    private const int FuelCostPerFlight = 9000;
+    private const int RepairCost = 8000;
+    private const int DelayCost = 7000;
 
-    Random rand = new Random();
-    public string generatename()
+    private static readonly List<string> PilotNames = new List<string>
     {
-        string randomname = names[rand.Next(names.Count)];
-        return randomname;
-    }
+        "John", "Anna", "Walter", "Katarzyna", "Jaroslaw", "Jan", "Krol", "Wiktoria", "Henry"
+    };
 
+    private readonly Random random = new Random();
     private readonly ISimulationObserver observer;
 
-    public Airport(int InitialTicketPrice, Plane plane, Employee employee, Employee employee1,
+    public int Budget { get; private set; }
+    public int TotalProfit { get; set; }
+    public int TicketPrice { get; set; }
+    public List<Plane> Planes { get; set; }
+    public List<Employee> Employees { get; set; }
+    public List<Flight> Flights { get; set; }
+
+    public Airport(int initialTicketPrice, Plane initialPlane, Employee securityWorker, Employee checkInWorker,
         ISimulationObserver observer = null)
     {
         this.observer = observer ?? NullSimulationObserver.Instance;
-        ticketPrice = InitialTicketPrice;
+        TicketPrice = initialTicketPrice;
         Planes = new List<Plane>();
         Employees = new List<Employee>();
         Flights = new List<Flight>();
-        budget = 100000;
-        FuelCostPerFlight = 9000;
-        RepairCost = 8000;
-        DelayCost = 7000;
+        Budget = InitialBudget;
     }
 
-    public void EpochSimulation()
+    public string GenerateName()
+    {
+        return PilotNames[random.Next(PilotNames.Count)];
+    }
+
+    /// <summary>Runs <paramref name="epochs"/> epochs and settles the profit once at the end.</summary>
+    public int RunSimulation(int epochs = DefaultEpochCount)
+    {
+        for (int i = 0; i < epochs; i++) RunEpoch();
+        return SettleProfit();
+    }
+
+    /// <summary>Adds a new operational plane unless the fleet is already full.</summary>
+    public bool TryAddPlane()
+    {
+        if (Planes.Count >= MaxPlanes) return false;
+        Planes.Add(new Plane(true, null));
+        return true;
+    }
+
+    public void HireEmployees(EmployeeRole role, int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            Employees.Add(role switch
+            {
+                EmployeeRole.Security => new SecurityWorker(GenerateName()),
+                EmployeeRole.CheckIn => new CheckInWorker(GenerateName()),
+                _ => throw new ArgumentOutOfRangeException(nameof(role), role, null),
+            });
+        }
+    }
+
+    public void RunEpoch()
     {
         foreach (var plane in Planes)
         {
-            var pilot = new Pilot(generatename());
-            plane.AssignedPilot = pilot;
+            plane.AssignedPilot = new Pilot(GenerateName());
             var flight = new Flight(plane);
             flight.Schedule(Planes, Employees);
 
@@ -79,7 +101,7 @@ public class Airport
             else if (flight.Status == "Canceled")
             {
                 plane.FlightsCanceled++;
-                string reason = flight.CheckCancelReason();
+                string reason = flight.DrawCancelReason();
                 observer.FlightCanceled(plane, reason);
             }
             else
@@ -97,52 +119,53 @@ public class Airport
             observer.FlightFinished(plane, flight.Status);
         }
     }
+
     public void RemoveCanceledFlights()
     {
         Flights.RemoveAll(flight => flight.Status == "Canceled");
     }
 
-    private int CalculatePassengers(int ticketPrice)
-{
-    int maxPassengers = 180;
-    int minPassengers = 10;
-    int maxPrice = 300;
+    private static int CalculatePassengers(int ticketPrice)
+    {
+        const int maxPassengers = 180;
+        const int minPassengers = 10;
+        const int maxPrice = 300;
 
-    int passengers = maxPassengers - (ticketPrice * (maxPassengers - minPassengers) / maxPrice);
-    if (passengers < minPassengers) passengers = minPassengers;
-    return passengers;
-}
+        int passengers = maxPassengers - (ticketPrice * (maxPassengers - minPassengers) / maxPrice);
+        if (passengers < minPassengers) passengers = minPassengers;
+        return passengers;
+    }
 
     private int CalculateProfit()
     {
         int totalIncome = Planes.Sum(p => p.IncomeTotal);
-        int salaries = Employees.Sum(e => (int)e.salary);
+        int salaries = Employees.Sum(e => (int)e.Salary);
         int fuel = Planes.Sum(p => p.FlightsTotal) * FuelCostPerFlight;
         int delay = Planes.Sum(p => p.FlightsDelayed) * DelayCost;
-        int repair = Flights.Count(f => f.Status == "Canceled" && f.AssignedPlane.Functionality == false) * RepairCost;
+        int repair = Flights.Count(f => f.Status == "Canceled" && !f.AssignedPlane.IsOperational) * RepairCost;
         int profit = totalIncome - salaries - fuel - repair - delay;
-        budget += profit;
+        Budget += profit;
         return profit;
     }
 
-    public int GetProfit()
+    public int SettleProfit()
     {
-    return CalculateProfit();
+        return CalculateProfit();
     }
 
-    public void SaveStatistics(string FilePath = "statistics.csv", bool clearFile = false)
+    public void SaveStatistics(string filePath = "statistics.csv", bool clearFile = false)
     {
         string header = "Samolot,Pilot,Loty,Opóźnione,Anulowane,Liczba pasazerow,Przychód";
-        if (clearFile || !File.Exists(FilePath))
-            File.WriteAllText(FilePath, header + Environment.NewLine);
+        if (clearFile || !File.Exists(filePath))
+            File.WriteAllText(filePath, header + Environment.NewLine);
 
         foreach (var plane in Planes)
         {
-            string pilotName = plane.AssignedPilot != null ? plane.AssignedPilot.name : "brak";
+            string pilotName = plane.AssignedPilot != null ? plane.AssignedPilot.Name : "brak";
             string line = $"{plane.PlaneId},{pilotName},{plane.FlightsTotal},{plane.FlightsDelayed},{plane.FlightsCanceled},{plane.PassengersTotal},{plane.IncomeTotal}";
-            File.AppendAllText(FilePath, line + Environment.NewLine);
+            File.AppendAllText(filePath, line + Environment.NewLine);
         }
-        int netProfit = Budget - 100000;
-        File.AppendAllText(FilePath, Environment.NewLine + $"Zysk netto lotniska:;{netProfit}" + Environment.NewLine);
+        int netProfit = Budget - InitialBudget;
+        File.AppendAllText(filePath, Environment.NewLine + $"Zysk netto lotniska:;{netProfit}" + Environment.NewLine);
     }
 }
