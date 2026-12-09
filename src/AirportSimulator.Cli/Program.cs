@@ -15,54 +15,54 @@ public static class Program
 
         while (true)
         {
-            Console.WriteLine("\n ----- SYMULACJA LOTNISKA ------");
-            Console.WriteLine("1. Uruchom symulacje ");
-            Console.WriteLine($"2. Dodaj samolot (max {Airport.MaxPlanes})");
-            Console.WriteLine("3. Dodaj pracownika");
-            Console.WriteLine("4. Zmień cenę biletu");
-            Console.WriteLine("5. Wyświetl budżet i podsumowanie");
-            Console.WriteLine("0. Wyjście");
-            Console.Write("Wybierz opcję: ");
+            Console.WriteLine("\n ----- AIRPORT SIMULATION ------");
+            Console.WriteLine("1. Run simulation");
+            Console.WriteLine($"2. Add plane (max {Airport.MaxPlanes})");
+            Console.WriteLine("3. Hire staff");
+            Console.WriteLine("4. Change ticket price");
+            Console.WriteLine("5. Show budget and summary");
+            Console.WriteLine("0. Exit");
+            Console.Write("Choose an option: ");
             string choice = Console.ReadLine();
 
             switch (choice)
             {
                 case "1":
                     airport.RunSimulation();
-                    Console.WriteLine("symulacja zakonczona");
+                    Console.WriteLine("Simulation finished.");
                     airport.SaveStatistics(clearFile: true);
                     break;
 
                 case "2":
-                    Console.WriteLine(airport.TryAddPlane() ? "Dodano samolot." : "nie ma dostepnych samolotow");
+                    Console.WriteLine(airport.TryAddPlane() ? "Plane added." : "No more planes available.");
                     break;
 
                 case "3":
-                    Console.WriteLine("Typ pracownika do dodania: 1-Ochrona, 2-Odprawa");
+                    Console.WriteLine("Staff type to hire: 1 - Security, 2 - Check-in");
                     string type = Console.ReadLine();
-                    Console.Write("Ile chcesz dodać pracowników tego typu? ");
+                    Console.Write("How many staff of this type? ");
                     int count = int.Parse(Console.ReadLine());
 
                     if (type == "1")
                         airport.HireEmployees(EmployeeRole.Security, count);
                     else if (type == "2")
                         airport.HireEmployees(EmployeeRole.CheckIn, count);
-                    Console.WriteLine("Dodano pracowników.");
+                    Console.WriteLine("Staff hired.");
                     break;
 
                 case "4":
-                    Console.Write("Nowa cena biletu: ");
+                    Console.Write("New ticket price: ");
                     airport.TicketPrice = int.Parse(Console.ReadLine());
-                    Console.WriteLine("Zmieniono cenę biletu.");
+                    Console.WriteLine("Ticket price changed.");
                     break;
 
                 case "5":
                     Console.WriteLine("==========================");
                     Console.Write("\n");
-                    Console.WriteLine($"Budżet: {airport.Budget}");
-                    Console.WriteLine($"Liczba samolotów: {airport.Planes.Count}");
-                    Console.WriteLine($"Liczba pracowników: {airport.Employees.Count}");
-                    Console.WriteLine($"Cena biletu: {airport.TicketPrice}");
+                    Console.WriteLine($"Budget: {airport.Budget}");
+                    Console.WriteLine($"Planes: {airport.Planes.Count}");
+                    Console.WriteLine($"Staff: {airport.Employees.Count}");
+                    Console.WriteLine($"Ticket price: {airport.TicketPrice}");
                     Console.Write("\n");
                     Console.WriteLine("==========================");
                     break;
@@ -71,7 +71,7 @@ public static class Program
                     return;
 
                 default:
-                    Console.WriteLine("Nieprawidłowa opcja.");
+                    Console.WriteLine("Invalid option.");
                     break;
             }
         }

@@ -155,17 +155,17 @@ public class Airport
 
     public void SaveStatistics(string filePath = "statistics.csv", bool clearFile = false)
     {
-        string header = "Samolot,Pilot,Loty,Opóźnione,Anulowane,Liczba pasazerow,Przychód";
+        string header = "Plane,Pilot,Flights,Delayed,Canceled,Passengers,Income";
         if (clearFile || !File.Exists(filePath))
             File.WriteAllText(filePath, header + Environment.NewLine);
 
         foreach (var plane in Planes)
         {
-            string pilotName = plane.AssignedPilot != null ? plane.AssignedPilot.Name : "brak";
+            string pilotName = plane.AssignedPilot != null ? plane.AssignedPilot.Name : "none";
             string line = $"{plane.PlaneId},{pilotName},{plane.FlightsTotal},{plane.FlightsDelayed},{plane.FlightsCanceled},{plane.PassengersTotal},{plane.IncomeTotal}";
             File.AppendAllText(filePath, line + Environment.NewLine);
         }
         int netProfit = Budget - InitialBudget;
-        File.AppendAllText(filePath, Environment.NewLine + $"Zysk netto lotniska:;{netProfit}" + Environment.NewLine);
+        File.AppendAllText(filePath, Environment.NewLine + $"Airport net profit:;{netProfit}" + Environment.NewLine);
     }
 }
