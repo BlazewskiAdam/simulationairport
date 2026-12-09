@@ -68,11 +68,11 @@ public class Flight
     {
         if (random.Next(2) == 0)
         {
-            return "Lot anulowany z powodu złej pogody.";
+            return "Flight canceled due to bad weather.";
         }
 
         AssignedPlane.IsOperational = false;
-        return "Lot anulowany z powodu awarii samolotu.";
+        return "Flight canceled due to a technical failure.";
     }
 
     public void GeneratePassengers(int count, string name)

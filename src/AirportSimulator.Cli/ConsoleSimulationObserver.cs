@@ -12,31 +12,31 @@ public class ConsoleSimulationObserver : ISimulationObserver
 {
     public void PlaneBoarding(Plane plane)
     {
-        Console.WriteLine($"Samolot {plane.PlaneId}: pasażerowie wchodzą na pokład.");
+        Console.WriteLine($"Plane {plane.PlaneId}: passengers are boarding.");
         Thread.Sleep(500);
     }
 
     public void PlaneDeparted(Plane plane)
     {
-        Console.WriteLine($"Samolot {plane.PlaneId}: wystartował.");
+        Console.WriteLine($"Plane {plane.PlaneId}: departed.");
         Thread.Sleep(500);
     }
 
     public void PlaneLanded(Plane plane)
     {
-        Console.WriteLine($"Samolot {plane.PlaneId}: wylądował.");
+        Console.WriteLine($"Plane {plane.PlaneId}: landed.");
         Thread.Sleep(500);
     }
 
     public void FlightDelayed(Plane plane, int delayMinutes)
     {
-        Console.WriteLine($"Lot opozniony {delayMinutes} minut");
+        Console.WriteLine($"Flight delayed by {delayMinutes} minutes.");
         Thread.Sleep(1000);
     }
 
     public void FlightCanceled(Plane plane, string reason)
     {
-        Console.WriteLine($"Samolot {plane.PlaneId}: lot anulowany, powód: {reason}");
+        Console.WriteLine($"Plane {plane.PlaneId}: flight canceled, reason: {reason}");
         Thread.Sleep(500);
     }
 
@@ -44,11 +44,11 @@ public class ConsoleSimulationObserver : ISimulationObserver
     {
         string label = status switch
         {
-            "Canceled" => "ANULOWANY",
-            "Delayed" => "OPÓŹNIONY",
-            _ => "WYKONANY",
+            "Canceled" => "CANCELED",
+            "Delayed" => "DELAYED",
+            _ => "COMPLETED",
         };
-        Console.WriteLine($"Status lotu: {label}");
+        Console.WriteLine($"Flight status: {label}");
         Console.WriteLine(new string('=', 40));
         Thread.Sleep(800);
         Console.WriteLine();
