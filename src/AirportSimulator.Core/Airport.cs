@@ -20,7 +20,7 @@ public class Airport
         "John", "Anna", "Walter", "Katarzyna", "Jaroslaw", "Jan", "Krol", "Wiktoria", "Henry"
     };
 
-    private readonly Random random = new Random();
+    private readonly Random random;
     private readonly ISimulationObserver observer;
 
     public int Budget { get; private set; }
@@ -31,9 +31,10 @@ public class Airport
     public List<Flight> Flights { get; set; }
 
     public Airport(int initialTicketPrice, Plane initialPlane, Employee securityWorker, Employee checkInWorker,
-        ISimulationObserver observer = null)
+        ISimulationObserver observer = null, Random random = null)
     {
         this.observer = observer ?? NullSimulationObserver.Instance;
+        this.random = random ?? new Random();
         TicketPrice = initialTicketPrice;
         Planes = new List<Plane>();
         Employees = new List<Employee>();
@@ -79,7 +80,7 @@ public class Airport
         foreach (var plane in Planes)
         {
             plane.AssignedPilot = new Pilot(GenerateName());
-            var flight = new Flight(plane);
+            var flight = new Flight(plane, random);
             flight.Schedule(Planes, Employees);
 
             int passengers = CalculatePassengers(TicketPrice);
@@ -125,7 +126,7 @@ public class Airport
         Flights.RemoveAll(flight => flight.Status == "Canceled");
     }
 
-    private static int CalculatePassengers(int ticketPrice)
+    internal static int CalculatePassengers(int ticketPrice)
     {
         const int maxPassengers = 180;
         const int minPassengers = 10;

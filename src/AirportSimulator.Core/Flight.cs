@@ -7,7 +7,7 @@ namespace AirportSimulator.Core;
 public class Flight
 {
     private int counter = 1;
-    private readonly Random random = new Random();
+    private readonly Random random;
 
     public string FlightNumber { get; }
     public Plane AssignedPlane { get; }
@@ -17,8 +17,9 @@ public class Flight
     public string CancelReason { get; set; }
     public List<Passenger> Passengers { get; set; } = new List<Passenger>();
 
-    public Flight(Plane assignedPlane)
+    public Flight(Plane assignedPlane, Random random = null)
     {
+        this.random = random ?? new Random();
         FlightNumber = "FL" + counter;
         counter++;
         AssignedPlane = assignedPlane;
