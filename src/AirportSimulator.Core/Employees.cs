@@ -1,3 +1,5 @@
+using System.Threading;
+
 namespace AirportSimulator.Core;
 
 public enum EmployeeRole
@@ -8,7 +10,7 @@ public enum EmployeeRole
 
 public abstract class Employee
 {
-    private int counter = 1;
+    private static int lastEmployeeNumber;
 
     public string Name { get; protected set; }
     public decimal Salary { get; protected set; }
@@ -16,8 +18,7 @@ public abstract class Employee
 
     protected Employee()
     {
-        EmployeeId = "AW" + counter;
-        counter++;
+        EmployeeId = "AW" + Interlocked.Increment(ref lastEmployeeNumber);
     }
 }
 

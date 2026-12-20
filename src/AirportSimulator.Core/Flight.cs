@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 
 namespace AirportSimulator.Core;
 
 public class Flight
 {
-    private int counter = 1;
+    private static int lastFlightNumber;
     private readonly Random random;
 
     public string FlightNumber { get; }
@@ -20,8 +21,7 @@ public class Flight
     public Flight(Plane assignedPlane, Random random = null)
     {
         this.random = random ?? new Random();
-        FlightNumber = "FL" + counter;
-        counter++;
+        FlightNumber = "FL" + Interlocked.Increment(ref lastFlightNumber);
         AssignedPlane = assignedPlane;
         DelayMinutes = 30;
     }
@@ -80,7 +80,7 @@ public class Flight
     {
         for (int i = 0; i < count; i++)
         {
-            string id = "PSNG" + counter;
+            string id = $"{FlightNumber}-P{Passengers.Count + 1}";
             Passengers.Add(new Passenger(name, id));
         }
     }
