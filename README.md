@@ -6,7 +6,7 @@
 The Airport Simulation project is a C# console application designed to simulate airport operations. It provides functionalities to manage flights, passengers, and other airport-related activities.
 
 ## Setup Instructions
-1. Ensure you have the .NET 8 SDK installed on your machine.
+1. Ensure you have the .NET 8 SDK installed on your machine (`global.json` pins the 8.0 SDK).
 2. Clone the repository or download the project files.
 3. Open a terminal and navigate to the project directory.
 4. Restore the project dependencies by running:
