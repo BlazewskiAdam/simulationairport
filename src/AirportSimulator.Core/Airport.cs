@@ -23,6 +23,12 @@ public class Airport
     private readonly Random random;
     private readonly ISimulationObserver observer;
 
+    // Plane totals already included in an earlier SettleProfit call.
+    private int settledIncome;
+    private int settledFlights;
+    private int settledDelayed;
+    private int settledRepairs;
+
     public int Budget { get; private set; }
     public int TotalProfit { get; set; }
     public int TicketPrice { get; set; }
@@ -147,21 +153,31 @@ public class Airport
         return passengers;
     }
 
-    private int CalculateProfit()
-    {
-        int totalIncome = Planes.Sum(p => p.IncomeTotal);
-        int salaries = Employees.Sum(e => (int)e.Salary);
-        int fuel = Planes.Sum(p => p.FlightsTotal) * FuelCostPerFlight;
-        int delay = Planes.Sum(p => p.FlightsDelayed) * DelayCost;
-        int repair = Planes.Sum(p => p.RepairsTotal) * RepairCost;
-        int profit = totalIncome - salaries - fuel - repair - delay;
-        Budget += profit;
-        return profit;
-    }
-
+    /// <summary>
+    /// Settles one accounting period: income and flight costs since the
+    /// previous settlement, plus one round of salaries for the current staff.
+    /// The result is added to <see cref="Budget"/>.
+    /// </summary>
     public int SettleProfit()
     {
-        return CalculateProfit();
+        int income = Planes.Sum(p => p.IncomeTotal);
+        int flights = Planes.Sum(p => p.FlightsTotal);
+        int delayed = Planes.Sum(p => p.FlightsDelayed);
+        int repairs = Planes.Sum(p => p.RepairsTotal);
+
+        int salaries = Employees.Sum(e => (int)e.Salary);
+        int fuel = (flights - settledFlights) * FuelCostPerFlight;
+        int delay = (delayed - settledDelayed) * DelayCost;
+        int repair = (repairs - settledRepairs) * RepairCost;
+        int profit = (income - settledIncome) - salaries - fuel - repair - delay;
+
+        settledIncome = income;
+        settledFlights = flights;
+        settledDelayed = delayed;
+        settledRepairs = repairs;
+
+        Budget += profit;
+        return profit;
     }
 
     public void SaveStatistics(string filePath = "statistics.csv", bool clearFile = false)

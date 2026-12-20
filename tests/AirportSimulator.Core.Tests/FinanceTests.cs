@@ -95,4 +95,31 @@ public class FinanceTests
 
         Assert.Equal(0, airport.Planes.Single().RepairsTotal);
     }
+
+    [Fact]
+    public void Each_settlement_counts_only_flights_since_the_previous_one()
+    {
+        var airport = AirportWithOnePlaneAndTwoStaff(
+            Draws.AnyName, Draws.NotCanceled, Draws.NotDelayed,
+            Draws.AnyName, Draws.NotCanceled, Draws.Delayed);
+
+        airport.RunEpoch();
+        int first = airport.SettleProfit();
+        airport.RunEpoch();
+        int second = airport.SettleProfit();
+
+        Assert.Equal(124 * 100 - 2 * StaffSalary - Fuel, first);
+        Assert.Equal(124 * 100 - 2 * StaffSalary - Fuel - DelayCost, second);
+        Assert.Equal(StartBudget + first + second, airport.Budget);
+    }
+
+    [Fact]
+    public void Settlement_without_new_flights_only_pays_salaries()
+    {
+        var airport = AirportWithOnePlaneAndTwoStaff(Draws.AnyName, Draws.NotCanceled, Draws.NotDelayed);
+        airport.RunEpoch();
+        airport.SettleProfit();
+
+        Assert.Equal(-2 * StaffSalary, airport.SettleProfit());
+    }
 }
