@@ -40,6 +40,10 @@ public class Airport
         Employees = new List<Employee>();
         Flights = new List<Flight>();
         Budget = InitialBudget;
+
+        if (initialPlane != null) Planes.Add(initialPlane);
+        if (securityWorker != null) Employees.Add(securityWorker);
+        if (checkInWorker != null) Employees.Add(checkInWorker);
     }
 
     public string GenerateName()

@@ -102,4 +102,17 @@ public class AirportTests
 
         Assert.All(airport.Planes, p => Assert.Equal(3, p.FlightsTotal));
     }
+
+    [Fact]
+    public void Constructor_adds_the_initial_plane_and_staff()
+    {
+        var plane = new Plane(true, null);
+        var security = new SecurityWorker("S");
+        var checkIn = new CheckInWorker("C");
+
+        var airport = new Airport(100, plane, security, checkIn);
+
+        Assert.Equal(new[] { plane }, airport.Planes);
+        Assert.Equal(new Employee[] { security, checkIn }, airport.Employees);
+    }
 }
