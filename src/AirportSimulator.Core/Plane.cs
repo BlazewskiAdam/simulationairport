@@ -15,6 +15,7 @@ public class Plane
     public int FlightsCanceled { get; set; }
     public int PassengersTotal { get; set; }
     public int IncomeTotal { get; set; }
+    public int RepairsTotal { get; set; }
 
     public Plane(bool isOperational, Pilot assignedPilot)
     {

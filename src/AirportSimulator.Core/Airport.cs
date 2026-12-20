@@ -100,14 +100,19 @@ public class Airport
 
                 observer.PlaneDeparted(plane);
                 observer.PlaneLanded(plane);
-
-                Flights.Add(flight);
             }
             else if (flight.Status == "Canceled")
             {
                 plane.FlightsCanceled++;
-                string reason = flight.DrawCancelReason();
-                observer.FlightCanceled(plane, reason);
+                flight.CancelReason = flight.DrawCancelReason();
+                observer.FlightCanceled(plane, flight.CancelReason);
+
+                if (!plane.IsOperational)
+                {
+                    // The airport repairs a broken plane before its next flight.
+                    plane.RepairsTotal++;
+                    plane.IsOperational = true;
+                }
             }
             else
             {
@@ -121,6 +126,7 @@ public class Airport
                 observer.PlaneLanded(plane);
             }
 
+            Flights.Add(flight);
             observer.FlightFinished(plane, flight.Status);
         }
     }
@@ -147,7 +153,7 @@ public class Airport
         int salaries = Employees.Sum(e => (int)e.Salary);
         int fuel = Planes.Sum(p => p.FlightsTotal) * FuelCostPerFlight;
         int delay = Planes.Sum(p => p.FlightsDelayed) * DelayCost;
-        int repair = Flights.Count(f => f.Status == "Canceled" && !f.AssignedPlane.IsOperational) * RepairCost;
+        int repair = Planes.Sum(p => p.RepairsTotal) * RepairCost;
         int profit = totalIncome - salaries - fuel - repair - delay;
         Budget += profit;
         return profit;

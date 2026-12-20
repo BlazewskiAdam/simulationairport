@@ -115,4 +115,23 @@ public class AirportTests
         Assert.Equal(new[] { plane }, airport.Planes);
         Assert.Equal(new Employee[] { security, checkIn }, airport.Employees);
     }
+
+    [Fact]
+    public void Every_flight_is_recorded_with_its_status()
+    {
+        var draws = new[]
+        {
+            Draws.AnyName, Draws.NotCanceled, Draws.NotDelayed,
+            Draws.AnyName, Draws.NotCanceled, Draws.Delayed,
+            Draws.AnyName, Draws.Canceled, Draws.Weather,
+        };
+        var airport = CreateAirport(100, null, draws);
+        airport.Planes.Clear();
+        airport.TryAddPlane();
+
+        airport.RunSimulation(epochs: 3);
+
+        Assert.Equal(new[] { "Ready", "Delayed", "Canceled" }, airport.Flights.Select(f => f.Status));
+        Assert.Contains("weather", airport.Flights[2].CancelReason);
+    }
 }

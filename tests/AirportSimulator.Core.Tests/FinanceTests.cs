@@ -8,6 +8,7 @@ public class FinanceTests
     private const int Fuel = 9000;
     private const int DelayCost = 7000;
     private const int StaffSalary = 3000;
+    private const int RepairCost = 8000;
 
     private static Airport AirportWithOnePlaneAndTwoStaff(params int[] draws)
     {
@@ -72,5 +73,26 @@ public class FinanceTests
 
         Assert.Equal(124 * 100, cheap.Planes.Single().IncomeTotal);
         Assert.Equal(67 * 200, pricey.Planes.Single().IncomeTotal);
+    }
+
+    [Fact]
+    public void Technical_failure_is_repaired_and_charged()
+    {
+        var airport = AirportWithOnePlaneAndTwoStaff(Draws.AnyName, Draws.Canceled, Draws.TechnicalFailure);
+        airport.RunEpoch();
+
+        var plane = airport.Planes.Single();
+        Assert.Equal(1, plane.RepairsTotal);
+        Assert.True(plane.IsOperational);
+        Assert.Equal(-2 * StaffSalary - RepairCost, airport.SettleProfit());
+    }
+
+    [Fact]
+    public void Weather_cancellation_needs_no_repair()
+    {
+        var airport = AirportWithOnePlaneAndTwoStaff(Draws.AnyName, Draws.Canceled, Draws.Weather);
+        airport.RunEpoch();
+
+        Assert.Equal(0, airport.Planes.Single().RepairsTotal);
     }
 }
