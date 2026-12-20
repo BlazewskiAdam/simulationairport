@@ -24,6 +24,7 @@ public static class Program
             Console.WriteLine("0. Exit");
             Console.Write("Choose an option: ");
             string choice = Console.ReadLine();
+            if (choice == null) return; // end of input
 
             switch (choice)
             {
@@ -39,20 +40,30 @@ public static class Program
 
                 case "3":
                     Console.WriteLine("Staff type to hire: 1 - Security, 2 - Check-in");
-                    string type = Console.ReadLine();
-                    Console.Write("How many staff of this type? ");
-                    int count = int.Parse(Console.ReadLine());
+                    EmployeeRole? role = Console.ReadLine() switch
+                    {
+                        "1" => EmployeeRole.Security,
+                        "2" => EmployeeRole.CheckIn,
+                        _ => null,
+                    };
+                    if (role == null)
+                    {
+                        Console.WriteLine("Invalid staff type.");
+                        break;
+                    }
 
-                    if (type == "1")
-                        airport.HireEmployees(EmployeeRole.Security, count);
-                    else if (type == "2")
-                        airport.HireEmployees(EmployeeRole.CheckIn, count);
+                    Console.Write("How many staff of this type? ");
+                    if (!TryReadNonNegativeInt(out int count)) break;
+
+                    airport.HireEmployees(role.Value, count);
                     Console.WriteLine("Staff hired.");
                     break;
 
                 case "4":
                     Console.Write("New ticket price: ");
-                    airport.TicketPrice = int.Parse(Console.ReadLine());
+                    if (!TryReadNonNegativeInt(out int price)) break;
+
+                    airport.TicketPrice = price;
                     Console.WriteLine("Ticket price changed.");
                     break;
 
@@ -75,5 +86,13 @@ public static class Program
                     break;
             }
         }
+    }
+
+    private static bool TryReadNonNegativeInt(out int value)
+    {
+        if (int.TryParse(Console.ReadLine(), out value) && value >= 0) return true;
+
+        Console.WriteLine("Please enter a whole number, 0 or more.");
+        return false;
     }
 }
