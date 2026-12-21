@@ -20,8 +20,14 @@ public class Airport
         "John", "Anna", "Walter", "Katarzyna", "Jaroslaw", "Jan", "Krol", "Wiktoria", "Henry"
     };
 
-    private readonly Random random = new Random();
+    private readonly Random random;
     private readonly ISimulationObserver observer;
+
+    // Plane totals already included in an earlier SettleProfit call.
+    private int settledIncome;
+    private int settledFlights;
+    private int settledDelayed;
+    private int settledRepairs;
 
     public int Budget { get; private set; }
     public int TotalProfit { get; set; }
@@ -31,14 +37,19 @@ public class Airport
     public List<Flight> Flights { get; set; }
 
     public Airport(int initialTicketPrice, Plane initialPlane, Employee securityWorker, Employee checkInWorker,
-        ISimulationObserver observer = null)
+        ISimulationObserver observer = null, Random random = null)
     {
         this.observer = observer ?? NullSimulationObserver.Instance;
+        this.random = random ?? new Random();
         TicketPrice = initialTicketPrice;
         Planes = new List<Plane>();
         Employees = new List<Employee>();
         Flights = new List<Flight>();
         Budget = InitialBudget;
+
+        if (initialPlane != null) Planes.Add(initialPlane);
+        if (securityWorker != null) Employees.Add(securityWorker);
+        if (checkInWorker != null) Employees.Add(checkInWorker);
     }
 
     public string GenerateName()
@@ -79,7 +90,7 @@ public class Airport
         foreach (var plane in Planes)
         {
             plane.AssignedPilot = new Pilot(GenerateName());
-            var flight = new Flight(plane);
+            var flight = new Flight(plane, random);
             flight.Schedule(Planes, Employees);
 
             int passengers = CalculatePassengers(TicketPrice);
@@ -95,14 +106,19 @@ public class Airport
 
                 observer.PlaneDeparted(plane);
                 observer.PlaneLanded(plane);
-
-                Flights.Add(flight);
             }
             else if (flight.Status == "Canceled")
             {
                 plane.FlightsCanceled++;
-                string reason = flight.DrawCancelReason();
-                observer.FlightCanceled(plane, reason);
+                flight.CancelReason = flight.DrawCancelReason();
+                observer.FlightCanceled(plane, flight.CancelReason);
+
+                if (!plane.IsOperational)
+                {
+                    // The airport repairs a broken plane before its next flight.
+                    plane.RepairsTotal++;
+                    plane.IsOperational = true;
+                }
             }
             else
             {
@@ -116,6 +132,7 @@ public class Airport
                 observer.PlaneLanded(plane);
             }
 
+            Flights.Add(flight);
             observer.FlightFinished(plane, flight.Status);
         }
     }
@@ -125,7 +142,7 @@ public class Airport
         Flights.RemoveAll(flight => flight.Status == "Canceled");
     }
 
-    private static int CalculatePassengers(int ticketPrice)
+    internal static int CalculatePassengers(int ticketPrice)
     {
         const int maxPassengers = 180;
         const int minPassengers = 10;
@@ -136,21 +153,31 @@ public class Airport
         return passengers;
     }
 
-    private int CalculateProfit()
-    {
-        int totalIncome = Planes.Sum(p => p.IncomeTotal);
-        int salaries = Employees.Sum(e => (int)e.Salary);
-        int fuel = Planes.Sum(p => p.FlightsTotal) * FuelCostPerFlight;
-        int delay = Planes.Sum(p => p.FlightsDelayed) * DelayCost;
-        int repair = Flights.Count(f => f.Status == "Canceled" && !f.AssignedPlane.IsOperational) * RepairCost;
-        int profit = totalIncome - salaries - fuel - repair - delay;
-        Budget += profit;
-        return profit;
-    }
-
+    /// <summary>
+    /// Settles one accounting period: income and flight costs since the
+    /// previous settlement, plus one round of salaries for the current staff.
+    /// The result is added to <see cref="Budget"/>.
+    /// </summary>
     public int SettleProfit()
     {
-        return CalculateProfit();
+        int income = Planes.Sum(p => p.IncomeTotal);
+        int flights = Planes.Sum(p => p.FlightsTotal);
+        int delayed = Planes.Sum(p => p.FlightsDelayed);
+        int repairs = Planes.Sum(p => p.RepairsTotal);
+
+        int salaries = Employees.Sum(e => (int)e.Salary);
+        int fuel = (flights - settledFlights) * FuelCostPerFlight;
+        int delay = (delayed - settledDelayed) * DelayCost;
+        int repair = (repairs - settledRepairs) * RepairCost;
+        int profit = (income - settledIncome) - salaries - fuel - repair - delay;
+
+        settledIncome = income;
+        settledFlights = flights;
+        settledDelayed = delayed;
+        settledRepairs = repairs;
+
+        Budget += profit;
+        return profit;
     }
 
     public void SaveStatistics(string filePath = "statistics.csv", bool clearFile = false)
