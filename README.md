@@ -22,6 +22,28 @@ The Airport Simulation project is a C# console application designed to simulate 
 To run the application, use the following command in the terminal:
 ```
 dotnet run --project src/AirportSimulator.Cli
+dotnet run --project src/AirportSimulator.Cli -- --seed 42 --fast
+```
+
+| Option | Effect |
+| --- | --- |
+| `--seed <number>` | Seed for the random draws. The same seed and the same menu inputs give the same results. Without it a seed is picked and printed, so any run can be repeated. |
+| `--fast` | Print simulation events without pausing. |
+
+Each epoch is three hours of simulated time. Planes start boarding 15 minutes apart, depart
+30 minutes later (plus a 30-minute delay when delayed) and land after a 60-minute flight:
+
+```
+--- Epoch 1 ---
+[Day 1 06:00] Plane PLEU-1: passengers are boarding.
+[Day 1 06:15] Plane PLEU-2: passengers are boarding.
+[Day 1 06:30] Plane PLEU-1: departed.
+[Day 1 06:45] Plane PLEU-2: flight delayed by 30 minutes.
+[Day 1 07:15] Plane PLEU-2: departed.
+[Day 1 07:30] Plane PLEU-1: landed.
+[Day 1 07:30] Plane PLEU-1: flight status COMPLETED
+[Day 1 08:15] Plane PLEU-2: landed.
+[Day 1 08:15] Plane PLEU-2: flight status DELAYED
 ```
 
 ## Tests
@@ -43,9 +65,10 @@ tests/
   AirportSimulator.Core.Tests/   xUnit tests for the engine
 ```
 
-The engine does not write to the console and does not wait. It reports what happens
-(boarding, departure, landing, delay, cancellation) through `ISimulationObserver`;
-the console app implements that interface with messages and short pauses.
+The engine does not write to the console and does not wait. Each epoch it draws every
+flight's outcome, puts the flight's events on an `EventQueue` ordered by simulated time and
+delivers them to an `ISimulationObserver`. The console app's observer prints each event
+with its time and pauses in proportion to the simulated time that passed.
 
 ## Features
 - Manage flights (arrival and departure)
