@@ -5,13 +5,29 @@ namespace AirportSimulator.Cli;
 
 public static class Program
 {
-    public static void Main(string[] args)
+    public static int Main(string[] args)
     {
+        if (!CommandLineOptions.TryParse(args, out var options, out string error))
+        {
+            Console.Error.WriteLine(error);
+            Console.Error.WriteLine(CommandLineOptions.Usage);
+            return 1;
+        }
+        if (options.ShowHelp)
+        {
+            Console.WriteLine(CommandLineOptions.Usage);
+            return 0;
+        }
+
+        int seed = options.Seed ?? Random.Shared.Next();
+        Console.WriteLine($"Seed: {seed} (run with --seed {seed} to repeat this simulation)");
+
         Plane plane1 = new Plane(true, null);
         Employee security1 = new SecurityWorker("John");
         Employee checkin1 = new CheckInWorker("Kate");
 
-        Airport airport = new Airport(100, plane1, security1, checkin1, new ConsoleSimulationObserver());
+        var observer = new ConsoleSimulationObserver(options.Fast ? 0 : 10);
+        Airport airport = new Airport(100, plane1, security1, checkin1, observer, new Random(seed));
 
         while (true)
         {
@@ -24,7 +40,7 @@ public static class Program
             Console.WriteLine("0. Exit");
             Console.Write("Choose an option: ");
             string choice = Console.ReadLine();
-            if (choice == null) return; // end of input
+            if (choice == null) return 0; // end of input
 
             switch (choice)
             {
@@ -79,7 +95,7 @@ public static class Program
                     break;
 
                 case "0":
-                    return;
+                    return 0;
 
                 default:
                     Console.WriteLine("Invalid option.");
