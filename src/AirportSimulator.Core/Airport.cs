@@ -10,6 +10,13 @@ public class Airport
     public const int MaxPlanes = 5;
     public const int DefaultEpochCount = 15;
 
+    /// <summary>Simulated time one epoch takes; long enough for five planes with delays.</summary>
+    public static readonly TimeSpan EpochLength = TimeSpan.FromHours(3);
+    public static readonly TimeSpan PlaneSlotInterval = TimeSpan.FromMinutes(15);
+    public static readonly TimeSpan BoardingDuration = TimeSpan.FromMinutes(30);
+    public static readonly TimeSpan FlightDuration = TimeSpan.FromMinutes(60);
+    public static readonly TimeSpan CancelAfter = TimeSpan.FromMinutes(20);
+
     private const int InitialBudget = 100000;
     private const int FuelCostPerFlight = 9000;
     private const int RepairCost = 8000;
@@ -28,6 +35,11 @@ public class Airport
     private int settledFlights;
     private int settledDelayed;
     private int settledRepairs;
+
+    private int epochNumber;
+
+    /// <summary>Simulated time since the start of the simulation; advances by <see cref="EpochLength"/> per epoch.</summary>
+    public TimeSpan Clock { get; private set; }
 
     public int Budget { get; private set; }
     public int TotalProfit { get; set; }
@@ -85,10 +97,26 @@ public class Airport
         }
     }
 
+    /// <summary>
+    /// Runs one epoch: every plane gets one flight slot, starting
+    /// <see cref="PlaneSlotInterval"/> after the previous plane. The outcome of each
+    /// flight is drawn first, then its events are put on the event queue and
+    /// delivered to the observer in simulated-time order, so flights of
+    /// different planes interleave as they would at a real airport.
+    /// </summary>
     public void RunEpoch()
     {
-        foreach (var plane in Planes)
+        var epochStart = Clock;
+        var queue = new EventQueue();
+        epochNumber++;
+        queue.Schedule(new SimulationEvent(epochStart, SimulationEventKind.EpochStarted,
+            Detail: epochNumber.ToString()));
+
+        for (int i = 0; i < Planes.Count; i++)
         {
+            var plane = Planes[i];
+            var slot = epochStart + i * PlaneSlotInterval;
+
             plane.AssignedPilot = new Pilot(GenerateName());
             var flight = new Flight(plane, random);
             flight.Schedule(Planes, Employees);
@@ -96,22 +124,16 @@ public class Airport
             int passengers = CalculatePassengers(TicketPrice);
             flight.PassengerCount = passengers;
 
-            observer.PlaneBoarding(plane);
+            queue.Schedule(new SimulationEvent(slot, SimulationEventKind.Boarding, plane, flight));
+            var finished = slot;
 
-            if (flight.Status != "Canceled" && flight.Status != "Delayed")
-            {
-                plane.FlightsTotal++;
-                plane.PassengersTotal += passengers;
-                plane.IncomeTotal += passengers * TicketPrice;
-
-                observer.PlaneDeparted(plane);
-                observer.PlaneLanded(plane);
-            }
-            else if (flight.Status == "Canceled")
+            if (flight.Status == "Canceled")
             {
                 plane.FlightsCanceled++;
                 flight.CancelReason = flight.DrawCancelReason();
-                observer.FlightCanceled(plane, flight.CancelReason);
+                finished = slot + CancelAfter;
+                queue.Schedule(new SimulationEvent(finished, SimulationEventKind.Canceled, plane, flight,
+                    flight.CancelReason));
 
                 if (!plane.IsOperational)
                 {
@@ -122,19 +144,32 @@ public class Airport
             }
             else
             {
-                plane.FlightsDelayed++;
                 plane.FlightsTotal++;
                 plane.PassengersTotal += passengers;
                 plane.IncomeTotal += passengers * TicketPrice;
 
-                observer.FlightDelayed(plane, flight.DelayMinutes);
-                observer.PlaneDeparted(plane);
-                observer.PlaneLanded(plane);
+                var departure = slot + BoardingDuration;
+                if (flight.Status == "Delayed")
+                {
+                    plane.FlightsDelayed++;
+                    queue.Schedule(new SimulationEvent(departure, SimulationEventKind.Delayed, plane, flight));
+                    departure += TimeSpan.FromMinutes(flight.DelayMinutes);
+                }
+
+                finished = departure + FlightDuration;
+                queue.Schedule(new SimulationEvent(departure, SimulationEventKind.Departed, plane, flight));
+                queue.Schedule(new SimulationEvent(finished, SimulationEventKind.Landed, plane, flight));
             }
 
             Flights.Add(flight);
-            observer.FlightFinished(plane, flight.Status);
+            queue.Schedule(new SimulationEvent(finished, SimulationEventKind.FlightFinished, plane, flight,
+                flight.Status));
         }
+
+        while (queue.TryDequeue(out var simulationEvent))
+            observer.OnEvent(simulationEvent);
+
+        Clock = epochStart + EpochLength;
     }
 
     public void RemoveCanceledFlights()
